@@ -4,6 +4,23 @@ New to the hardware? Start with [one clipboard on an original M5Paper](M5Paper/R
 
 One numbered rack, one shared e-paper readout, three bays initially and room for five. Each bay reports the tag it can see. The M5Paper V1.1 and Raspberry Pi OS hosts can listen together or separately. Both use the same job rules in dock.h. This is an isolated bench experiment with synthetic jobs. No production decisions, job updates, authentication or tag writes.
 
+## Try the three- and five-bay demo
+
+[Read the article and run the local UDP replay](article/feature.md) · [Connections](article/connection.svg) · [Print a test record](article/record.html) · [Open the browser version](https://openfact.co.uk/assets/lab/dock.html)
+
+The browser illustrates settled readings in a stepped rack numbered front to back. The adjustable side-by-side rig below is an alternative for measuring isolation. Both use the same bay numbers. The browser starts with 14283 at the front. The static Pi --demo snapshot starts with it in the middle. The interactive replay uses the browser order. Raw reports may briefly overlap when a board moves.
+
+From the repository root, install Node.js and Python 3, then run
+
+```sh
+npm install --prefix bench --no-save three@0.180.0 esbuild@0.25.10
+python3 bench/build.py
+```
+
+Open `bench/dist/index.html` in a recent WebGL 2 browser. The demo embeds both models and works offline. A rack size change resets the scenario. Export the current simulated readings before switching. Run `python3 test_replay.py` inside Pi after compiling dock.so to check the replay against the native receiver.
+
+The [three-bay](cad/renders/dock-3.png) and [five-bay](cad/renders/dock-5.png) studies include STEP solids and GLB previews in `cad/models`. The module envelopes, front screen and ports are illustrative. These assemblies have no validated fits, panel mount, power distribution or wiring. Do not fabricate directly. To regenerate the models run `python3 cad/source/model.py` with CadQuery 2.6.1 and ReportLab, then `python3 cad/source/studio.py 1800 dock-3 dock-5` using bpy 4.3 with macOS Arial font paths adjusted if required.
+
 ## Make the rack adjustable first
 
 Stand the clipboards upright like books, with the narrow edges facing the operator. Number bays left to right to match rows from top to bottom. Put the display on a separate stand at the end so it stays visible with all boards loaded. Make a base with removable non-metallic dividers and a common back stop. Leave two positions spare. Use the thickest loaded board to check clearance, including the clip, fingers and papers.

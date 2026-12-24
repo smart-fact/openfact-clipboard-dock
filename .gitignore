@@ -11,3 +11,7 @@ __pycache__/
 dock_wifi.h
 backups/
 /Pi/dock.png
+
+/cad/work/
+/bench/dist/
+node_modules/
