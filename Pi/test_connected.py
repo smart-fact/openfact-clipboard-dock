@@ -245,6 +245,7 @@ class ConnectedDock(unittest.TestCase):
     def test_cut(self):
         self.assertEqual([cut('Cut the frame rails', n) for n in (40, 16, 14, 0)], ['Cut the frame rails', 'Cut the frame…', 'Cut the frame…', ''])
         self.assertEqual(cut('ready. Cut the frame rails', 8), 'ready…')
+        self.assertEqual(cut('Last answer at 21:24: ready. Cut the frame rails', 29), 'Last answer at 21:24: ready…')  # the room ends at a space
 
 
 if __name__ == '__main__':

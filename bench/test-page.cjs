@@ -16,8 +16,10 @@ async function set(t){
  t.after(async()=>{await chrome.close();web.close();s.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:20,retryDelay:100})})
  const tab=await chrome.tab(web.url),go=(name,...given)=>call(tab,name,...given)
  await until(()=>tab.run(`Boolean(document.querySelector('main canvas'))`),'the model is not drawn');await wait(500)
- const text=()=>tab.run('document.body.innerText'),statuses=async()=>((await go('look')).bays||[]).map(b=>b.status).join()
- return {s,tab,go,text,statuses,
+ // What stands on the display of the model: the texts of its last drawing, which begins by clearing it.
+ await tab.run(`((c,fill,rect)=>{let seen=[];window.display=()=>seen;c.fillRect=function(x,y,w,h){if(h===310)seen=[];return rect.call(this,x,y,w,h)};c.fillText=function(...a){seen.push(a[0]);return fill.apply(this,a)}})(CanvasRenderingContext2D.prototype,CanvasRenderingContext2D.prototype.fillText,CanvasRenderingContext2D.prototype.fillRect)`)
+ const text=()=>tab.run('document.body.innerText'),display=()=>tab.run('window.display()'),statuses=async()=>((await go('look')).bays||[]).map(b=>b.status).join()
+ return {s,tab,go,text,display,statuses,
   shows:words=>until(async()=>await statuses()===words,'the bays do not show '+words),
   join:async()=>{await go('connect',{server:s.url,code:s.code});s.state='active';await until(async()=>(await go('look')).state==='active','not active')},
   kinds:()=>[...s.events.values()].map(e=>[e.event.type,e.event.bay,e.event.code?.value||null]),
@@ -84,6 +86,17 @@ test('a hold that cannot be confirmed any more is still a hold, and NOT CONFIRME
  await picture('dock-page-hold-not-confirmed');await picture('dock-page-hold-not-confirmed-phone',PHONE)
  s.held=null;await go('network',true);await shows('READY,READY,NO TAG')
  assert.deepEqual(tab.errors,[])
+})
+test('the display on the model gives the words under each number, as the display of the Raspberry Pi does',{timeout:120000},async t=>{
+ const {s,go,display,shows,join,picture}=await set(t)
+ await join();s.held=A;await go('put',1,A);await go('put',2,B);await shows('HOLD,READY,NO TAG');await wait(300)
+ assert.deepEqual(await display(),['01','Job 14284','HOLD','Inspection hold','02','Job 14284','READY','Cut the frame rails','03','','NO TAG'])
+ await picture('dock-display-words')
+ await go('network',false);await until(async()=>(await go('look',1)).unsure,'the hold still looks confirmed');await shows('HOLD,NOT CONFIRMED,NO TAG');await wait(300)
+ const now=(await display()).join('|')
+ assert.match(now,/^01\|Job 14284\|HOLD\|Inspection hold[^|]*\|NOT CONFIRMED\|/) // the room beside NOT CONFIRMED is short, and the reason comes first
+ assert.match(now,/\|02\|Job 14284\|NOT CONFIRMED\|Last answer at \d\d:\d\d: ready/)
+ await picture('dock-display-words-not-confirmed')
 })
 test('five bays, long labels, a revocation, and the page on its own again',{timeout:120000},async t=>{
  const {s,tab,go,text,shows,join,picture}=await set(t)

@@ -123,7 +123,8 @@ async function start(){
   })
   tex.needsUpdate=true;draw()
  }
- /* The display while a server decides: the name is cut to the room beside the status. */
+ /* The display while a server decides, as Pi/connected.py draws it: under the name stand the words, why a job is held for
+    one. Both are cut to the room beside the status. */
  function served({boards,waiting,rows}){
   groups.forEach((group,j)=>{group.visible=Boolean(boards[j+1]);group.position.set(0,0,0)})
   const h=310/n,width=t=>ctx.measureText(t).width
@@ -138,12 +139,18 @@ async function start(){
     for(let x=-h;x<900;x+=22){ctx.moveTo(x,y+h);ctx.lineTo(x+h,y)}
     ctx.stroke();ctx.restore()
    }
-   ctx.font='bold '+Math.round(h*(r.tone==='unsure'?.44:.55))+'px Arial'
-   const status=width(r.status),beside=r.tone==='held'&&r.unsure?h*2.4:0,name=cut(r.name,874-status-beside-40-110,width)
-   for(const [text,x] of [['0'+r.bay,26],[name,110],[r.status,874-status]]){
-    if(r.tone==='unsure'&&text){ctx.fillStyle='#f5f4ed';ctx.fillRect(x-10,y+h*.18,width(text)+20,h*.64)}
-    ctx.fillStyle=dark?'white':'#17222b';ctx.fillText(text,x,y+h*.68)
+   ctx.font='bold '+Math.round(h*(r.tone==='unsure'?.41:.55))+'px Arial'
+   const status=width(r.status),beside=r.tone==='held'&&r.unsure?h*2.4:0,room=874-status-beside-40-110
+   const put=(text,x,line,top,tall)=>{
+    if(r.tone==='unsure'&&text){ctx.fillStyle='#f5f4ed';ctx.fillRect(x-10,y+h*top,width(text)+20,h*tall)}
+    ctx.fillStyle=dark?'white':'#17222b';ctx.fillText(text,x,y+h*line)
    }
+   put('0'+r.bay,26,.68,.18,.64)
+   const large=ctx.font,two=r.name&&r.words
+   if(two)ctx.font='bold '+Math.round(h*.4)+'px Arial'
+   put(cut(r.name,room,width),110,...two?[.48,.1,.46]:[.68,.18,.64])
+   ctx.font=large;put(r.status,874-status,.68,.18,.64)
+   if(two){ctx.font=Math.round(h*.25)+'px Arial';put(cut(r.words,room,width),110,.84,.56,.36)}
    if(beside){ // a hold that could not be confirmed since
     ctx.fillStyle='#f5f4ed';ctx.fillRect(874-status-beside,y+h*.25,beside-h*.25,h*.5)
     ctx.font='bold '+Math.round(h*.27)+'px Arial';ctx.fillStyle='#17222b';ctx.fillText('NOT CONFIRMED',874-status-beside+h*.12,y+h*.62,beside-h*.49)

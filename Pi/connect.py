@@ -146,5 +146,5 @@ def cut(text, room, width=len):
     if not n:
         return ''
     first = text[:n].rstrip()
-    word = first if text[n] == ' ' else re.sub(r'\s+\S*$', '', first)
+    word = first if ' ' in text[n - 1:n + 1] else re.sub(r'\s+\S*$', '', first)
     return re.sub(r'[\s.,:;]+$', '', word if len(word) > len(first) * .6 else first) + '…'
