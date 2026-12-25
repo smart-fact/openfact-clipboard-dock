@@ -7,6 +7,7 @@ import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
+import connect
 
 core = c.CDLL(str(Path(__file__).resolve().with_name('dock.so')))
 core.status_at.restype = c.c_char_p
@@ -17,14 +18,17 @@ core.start.restype = None
 def snapshot(n, now):
     return tuple(core.status_at(i, now).decode() for i in range(n))
 
+def font(size):
+    path = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+    if not Path(path).exists():
+        path = '/System/Library/Fonts/Supplemental/Arial Bold.ttf'
+    return ImageFont.truetype(path,size)
+
 def render(rows):
     img = Image.new('1', (800,480), 1)
     pen = ImageDraw.Draw(img)
     def label(x,y,s,size,colour=0,anchor='lm'):
-        path = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-        if not Path(path).exists():
-            path = '/System/Library/Fonts/Supplemental/Arial Bold.ttf'
-        pen.text((x,y),s,font=ImageFont.truetype(path,size),fill=colour,anchor=anchor)
+        pen.text((x,y),s,font=font(size),fill=colour,anchor=anchor)
     label(22,35,'Clipboard dock',36)
     label(778,35,'OpenFACT  /  BENCH',20,anchor='rm')
     h = 375 // len(rows)
@@ -70,13 +74,16 @@ def paint(rows,panel):
     if panel:
         panel.show(img)
 
-def main():
+def main(given=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--bays',type=int,choices=(3,5),default=3)
     group = ap.add_mutually_exclusive_group()
     group.add_argument('--demo',action='store_true')
     group.add_argument('--panel',action='store_true')
-    args = ap.parse_args()
+    connect.options(ap,'clipboard-dock')
+    args = ap.parse_args(given)
+    if args.demo and args.server:
+        ap.error('--demo has no server')
     core.start(args.bays)
     if args.demo:
         for message in (b'D1 1 01020304',b'D1 2 01020305',b'D1 3 01020306',b'D1 4 NONE'):
@@ -87,6 +94,9 @@ def main():
     if args.panel:
         from waveshare_epd import epd7in5_V2
         panel = Panel(epd7in5_V2.EPD())
+    if args.server:
+        import connected
+        return connected.main(args,core,snapshot,font,panel)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock, ThreadPoolExecutor(1) as pool:
         sock.bind(('',47832))
         sock.settimeout(.2)

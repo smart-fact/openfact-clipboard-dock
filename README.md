@@ -69,6 +69,71 @@ python3 display.py --bays 3
 
 For physical output the example targets a monochrome Waveshare 7.5 inch V2 800 × 480 panel supporting partial refresh. Confirm the actual panel revision first. Enable SPI, install the [vendor driver and dependencies](https://www.waveshare.com/wiki/7.5inch_e-Paper_HAT_Manual) and verify the [V2 example](https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/python/examples/epd_7in5_V2_test.py) on the Pi. With waveshare_epd on PYTHONPATH, stop the PNG receiver and run `python3 display.py --panel --bays 5`. The panel uses one full refresh followed by up to nine partial updates. Check the refresh limits of your panel. Use Ctrl+C to exit cleanly. Port other panels by replacing Panel and adjusting render dimensions. This host requires Linux, not a Pico.
 
+## Connect to a server
+
+Without a server the dock works as described above. Any server that speaks the [OpenFACT station protocol](https://github.com/smart-fact/openfact-core/tree/main/station) can take the place of the sample jobs in dock.h. The M5Paper host does not connect.
+
+**On the Raspberry Pi,** with Python 3.11 or later, install `python3-cryptography`. Then give the program the address, and once the code that was made at the server for this station:
+
+```sh
+sudo apt install python3-cryptography
+python3 display.py --bays 3 --server https://factory.example --code XXXX-XXXX-XXXX
+```
+
+The display shows a fingerprint. Compare it with the one at the server and approve the station there. From then on leave `--code` out. The key and the events are in `~/.openfact/clipboard-dock`, or in the folder that `--store` names. One program at a time uses that folder. `--panel` works as before.
+
+**On the browser page** choose **Connect to a server** under it and enter the same two things. The boards and the readers stay simulated: enter the tag of the board in each bay.
+
+A connected bay shows its job, HOLD or READY as the server says, and the server's words. Text that is too long is cut before it reaches the status. HOLD is white on black as before. NOT CONFIRMED is hatched.
+
+What the dock records:
+
+- `job.presented` once, when a tag comes into a bay and has been read for a second. It is not recorded again while the board stays, when the tag flickers, or when the program restarts. The same tag counts as new after the reader has reported NONE for ten seconds, or after it was in another bay.
+- Nothing for NONE, CHECK or silence, and nothing while two bays report the same tag.
+- `station.fault` when a reader reports FAULT, and `station.cleared` when it has worked again for five seconds.
+
+### When the connection goes
+
+- Each bay says NOT CONFIRMED as soon as its last answer is no longer valid, with what that answer was and its time. READY never stays.
+- OFFLINE, NO TAG, CHECK TAG, CHECK BOTH and READER FAULT are the readers' own and stay as they are.
+- Every event is written to the store first and sent when the server answers again. The top of the display says how many wait.
+- The display says NOT CONFIRMED for every bay when the program starts and after it ends. A power cut can leave the last picture on e-paper. The foot of the display says so.
+
+`python3 display.py --server https://factory.example --refused` lists the events that the server refused, with the reason. `--clear-refused` lists them and takes them off. Stop the dock first.
+
+### Drive it from a test
+
+**The program** takes D1 messages on UDP port 47832, as from the readers: `D1 2 01020306`, `D1 2 NONE`, `D1 2 FAULT`. Send each bay every half second. It prints a line of JSON for each change of what it shows, and one with `recorded` for each event. `dock.png` in the folder it was started in is the picture on the display. To pull the network, stop what answers at the server's address, or put a relay of your own between them.
+
+**The page** has an object `openfact`. Each call returns a promise.
+
+| Call | What it does |
+| --- | --- |
+| `connect({server, code})`, `disconnect()` | Joins a server, or goes back to one without a code; leaves it |
+| `put(bay, tag)`, `lift(bay)` | Puts a board with this tag into a bay; takes it out |
+| `reader(bay, condition)` | `Normal`, `Silent`, `Fault`, `Unstable` or `No read` |
+| `look()`, `look(bay)` | What the page shows: `state`, `fingerprint`, `waiting`, `refused`, `sent`, and for each bay `status`, `name`, `words`, `answer`, `confirmed` and `job` |
+| `network(false)`, `network(true)` | Pulls this page's network cable, and puts it back |
+| `waiting()`, `refused()`, `clear_refused(id)` | The events themselves |
+
+### Tests
+
+`OPENFACT_CORE` is the folder of openfact-core, if it is not beside this repository. Compile dock.so and build the page first. The Python tests need `python3-cryptography`.
+
+```sh
+node test-same.cjs
+node bench/test-bays.cjs
+python3 Pi/test_bays.py
+python3 Pi/test_connected.py
+CHROME=/path/to/chrome node bench/test-page.cjs
+node connection-tests.cjs ../openfact-core/station/check.cjs "python3 Pi/drive.py" \
+  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
+CHROME=/path/to/chrome node connection-tests.cjs ../openfact-core/station/check.cjs "node bench/drive.cjs" \
+  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
+```
+
+The last two run the protocol's connection tests. They leave out two cases, because nobody signs in at a dock. `bays.json` holds the cases for what is recorded, for the program and the page alike. client.cjs and client.py are copies of those in openfact-core. connect.py is the same in the box station, and connect.cjs, browser.cjs and connection-tests.cjs are the same in the three station repositories.
+
 ## Acceptance checks
 
 Use the three.png and five.png examples as visual references. With three nodes and five rows the last two should stay OFFLINE. Move the held board from bay 2 to bay 1. Check that the hold follows it, then disconnect power to one Nano and verify only that bay goes offline. Repeat with both hosts running. A retained e-paper image may outlive power or software failure. Always verify a live change before relying on the display.
