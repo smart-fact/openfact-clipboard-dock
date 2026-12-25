@@ -82,7 +82,7 @@ def obey():
         asked = json.loads(line)
         do = asked.pop('do')
         can = {'enrol': enrol, 'present': present, 'look': look}.get(do)
-        print(json.dumps(can(**asked) if can else {'error': 'this station cannot ' + do}), file=answers, flush=True)
+        print(json.dumps(can(**asked) if can else {'cannot': 'this station cannot ' + do}), file=answers, flush=True)
     os._exit(0)
 
 

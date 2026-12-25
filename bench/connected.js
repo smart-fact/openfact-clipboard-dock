@@ -1,6 +1,6 @@
 /* The dock page while a server decides. The boards and the readers are simulated here, as on the page alone; every
    job and every answer is the server's. bays.cjs decides what is recorded. */
-import {connection,shown,cut,EVENTS} from './connect.cjs'
+import {connection,shown,holds,cut} from './connect.cjs'
 import {bays} from './bays.cjs'
 const $=id=>document.getElementById(id)
 const READERS={Normal:null,Silent:'OFFLINE',Fault:'FAULT',Unstable:'CHECK','No read':'NONE'}
@@ -17,7 +17,7 @@ function tag_of(text){
 export function connected({redraw,idle}){
  let kept={},memory=null,rules=null,saving=Promise.resolve(),drawn='',trouble=''
  let boards={},readers={},quiet={},heard={}
- const asking=new Map(),size=()=>Number($('size').value)
+ const asking=new Map(),holding={},size=()=>Number($('size').value)
  const link=connection({kind:'clipboard-dock',name:'Clipboard dock',changed:draw,async opened(station,m){
   memory=m;kept=await m.get()||{}
   boards=kept.boards||{};readers=kept.readers||{};quiet={};heard={};asking.clear()
@@ -29,7 +29,7 @@ export function connected({redraw,idle}){
   const value=structuredClone(kept);saving=saving.then(()=>memory.put(value)).catch(e=>{trouble=e.message})
  }
  function make(station){
-  rules=bays(size(),{kept,save,clear:station.clear,
+  rules=bays(size(),{kept,save,clear(bay){delete holding[bay];station.clear(bay)},
    record:(type,bay,tag)=>station.record(type,{code:tag&&{kind:'tag',value:tag},bay,data:WORDS[type]?{words:WORDS[type]}:{}}).then(()=>true,()=>false), // the page says why, and it is tried again
    ask(value,bay){
     const key=bay+' '+value
@@ -54,8 +54,8 @@ export function connected({redraw,idle}){
   return Object.entries(readings()).map(([bay,said])=>{
    const row={bay:+bay,status:STATUS[said],tone:said==='NONE'||said==='OFFLINE'?'plain':'warn',name:'',words:'',answer:null,confirmed:false,job:null}
    if(row.status)return row
-   const view=station.answer(+bay)
-   return {...row,...(view&&view.code.value===said?shown(view,asking.get(bay+' '+said)>0):shown({code:{value:said}},asking.get(bay+' '+said)>0))}
+   const answer=station.answer(+bay),code={kind:'tag',value:said},view=answer?.code.value===said?answer:{code,answer:null}
+   return {...row,...shown(view,asking.get(bay+' '+said)>0,(holding[bay]??=holds()).see(code,view))}
   })
  }
 
@@ -97,7 +97,7 @@ export function connected({redraw,idle}){
   $('message').textContent=trouble||(s.state==='revoked'?'The server revoked this station.':rows.some(r=>r.status==='CHECK BOTH')?'Two bays report the same tag. Check both positions.':
    held.length?'On hold: '+held.map(r=>cut(r.name,40)+' in bay '+r.bay).join(', ')+'.':Object.keys(boards).length?'':'Put a board into a bay: enter its tag.')
   document.querySelectorAll('#rows output').forEach((el,i)=>{
-   const r=rows[i],text=[r.status,r.name,r.words].filter(Boolean).join(' · ')
+   const r=rows[i],text=[r.status,r.status==='HOLD'&&r.unsure&&'NOT CONFIRMED',r.name,r.words].filter(Boolean).join(' · ')
    if(el.textContent!==text)el.textContent=text
    el.className=r.tone
   })

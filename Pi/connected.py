@@ -71,6 +71,10 @@ def render(view, font):
         label(24, middle, f'BAY  {bay["bay"]:02}', 24, colour=ink, behind=behind)
         label(770, middle, status, size, colour=ink, anchor='rm', behind=behind)
         room = 770 - font(size).getlength(status) - 24 - 150
+        if status == 'HOLD' and not bay['confirmed']:  # a hold that could not be confirmed since
+            small, left = 16 if five else 20, 770 - font(size).getlength(status) - 28
+            label(left, middle, 'NOT CONFIRMED', small, anchor='rm', behind=1)
+            room = left - font(small).getlength('NOT CONFIRMED') - 32 - 150
         if bay['name']:
             up = 14 if five else 20
             label(150, middle - up, bay['name'], 24 if five else 32, room, ink, behind=behind)
@@ -124,11 +128,10 @@ def main(args, core, snapshot, font, panel):
         kept = json.loads(where.read_text())
     except (OSError, ValueError):
         kept = None
-    bays = Bays(count, record, lambda tag, bay: asker.ask({'kind': 'tag', 'value': tag}, bay), station.clear, kept, save)
+    bays = Bays(count, record, lambda tag, bay: asker.ask({'kind': 'tag', 'value': tag}, bay), asker.clear, kept, save)
     if threading.current_thread() is threading.main_thread():
         signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    # Nobody has approved a station in the second after its code was used, so its first call can wait that long.
-    threading.Timer(1 if station.state()['state'] == 'waiting' else 0, station.start).start()
+    station.start()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, ThreadPoolExecutor(1) as pool:
         sock.bind(('', 47832))
         sock.settimeout(.2)

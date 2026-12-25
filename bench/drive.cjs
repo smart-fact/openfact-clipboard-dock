@@ -17,7 +17,7 @@ async function main(server,folder){
    return call(tab,'connect',{server,code})
   },
   async present({code,bay}){
-   if(code.kind!=='tag')return {error:'this station cannot read a barcode'}
+   if(code.kind!=='tag')return {cannot:'this station cannot read a barcode'}
    const at=Object.entries(await tab.run('openfact.boards()')).find(([,tag])=>tag===code.value)?.[0]
    if(bay===null)bay=here=Number(at)>=3?(at-3+1)%3+3:3
    const before=await events()

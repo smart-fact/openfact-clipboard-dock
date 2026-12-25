@@ -95,6 +95,7 @@ What the dock records:
 ### When the connection goes
 
 - Each bay says NOT CONFIRMED as soon as its last answer is no longer valid, with what that answer was and its time. READY never stays.
+- A hold stays HOLD, white on black, with NOT CONFIRMED beside it, until the server confirms something else or the board leaves. After a restart without the server the bay says NOT CONFIRMED.
 - OFFLINE, NO TAG, CHECK TAG, CHECK BOTH and READER FAULT are the readers' own and stay as they are.
 - Every event is written to the store first and sent when the server answers again. The top of the display says how many wait.
 - The display says NOT CONFIRMED for every bay when the program starts and after it ends. A power cut can leave the last picture on e-paper. The foot of the display says so.
@@ -112,7 +113,7 @@ What the dock records:
 | `connect({server, code})`, `disconnect()` | Joins a server, or goes back to one without a code; leaves it |
 | `put(bay, tag)`, `lift(bay)` | Puts a board with this tag into a bay; takes it out |
 | `reader(bay, condition)` | `Normal`, `Silent`, `Fault`, `Unstable` or `No read` |
-| `look()`, `look(bay)` | What the page shows: `state`, `fingerprint`, `waiting`, `refused`, `sent`, and for each bay `status`, `name`, `words`, `answer`, `confirmed` and `job` |
+| `look()`, `look(bay)` | What the page shows: `state`, `fingerprint`, `waiting`, `refused`, `sent`, and for each bay `status`, `unsure`, `name`, `words`, `answer`, `confirmed` and `job` |
 | `network(false)`, `network(true)` | Pulls this page's network cable, and puts it back |
 | `waiting()`, `refused()`, `clear_refused(id)` | The events themselves |
 
@@ -126,13 +127,15 @@ node bench/test-bays.cjs
 python3 Pi/test_bays.py
 python3 Pi/test_connected.py
 CHROME=/path/to/chrome node bench/test-page.cjs
-node connection-tests.cjs ../openfact-core/station/check.cjs "python3 Pi/drive.py" \
-  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
-CHROME=/path/to/chrome node connection-tests.cjs ../openfact-core/station/check.cjs "node bench/drive.cjs" \
-  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
+node ../openfact-core/station/check.cjs --driver "python3 Pi/drive.py" \
+  --leave-out "a tag put on a job, refused while it is in use, and replaced" \
+  --leave-out "work by a person, and a finish without one never sent"
+CHROME=/path/to/chrome node ../openfact-core/station/check.cjs --driver "node bench/drive.cjs" \
+  --leave-out "a tag put on a job, refused while it is in use, and replaced" \
+  --leave-out "work by a person, and a finish without one never sent"
 ```
 
-The last two run the protocol's connection tests. They leave out two cases, because nobody signs in at a dock. `bays.json` holds the cases for what is recorded, for the program and the page alike. client.cjs and client.py are copies of those in openfact-core. connect.py is the same in the box station, and connect.cjs, browser.cjs and connection-tests.cjs are the same in the three station repositories.
+The last two run the protocol's connection tests. They leave out two cases, because nobody signs in at a dock. `bays.json` holds the cases for what is recorded, for the program and the page alike. client.cjs and client.py are copies of those in openfact-core. connect.py is the same in the box station, and connect.cjs and browser.cjs are the same in the three station repositories.
 
 ## Acceptance checks
 

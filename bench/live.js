@@ -139,10 +139,14 @@ async function start(){
     ctx.stroke();ctx.restore()
    }
    ctx.font='bold '+Math.round(h*(r.tone==='unsure'?.44:.55))+'px Arial'
-   const status=width(r.status),name=cut(r.name,874-status-40-110,width)
+   const status=width(r.status),beside=r.tone==='held'&&r.unsure?h*2.4:0,name=cut(r.name,874-status-beside-40-110,width)
    for(const [text,x] of [['0'+r.bay,26],[name,110],[r.status,874-status]]){
     if(r.tone==='unsure'&&text){ctx.fillStyle='#f5f4ed';ctx.fillRect(x-10,y+h*.18,width(text)+20,h*.64)}
     ctx.fillStyle=dark?'white':'#17222b';ctx.fillText(text,x,y+h*.68)
+   }
+   if(beside){ // a hold that could not be confirmed since
+    ctx.fillStyle='#f5f4ed';ctx.fillRect(874-status-beside,y+h*.25,beside-h*.25,h*.5)
+    ctx.font='bold '+Math.round(h*.27)+'px Arial';ctx.fillStyle='#17222b';ctx.fillText('NOT CONFIRMED',874-status-beside+h*.12,y+h*.62,beside-h*.49)
    }
   })
   tex.needsUpdate=true;draw()

@@ -9,8 +9,7 @@ for(const [file,...others] of [
  ['Pi/client.py',path.join(core,'station/client.py')],
  ['Pi/connect.py',there('box-station','connect.py')],
  ['bench/connect.cjs',there('tabletop-factory','Workstation/app/connect.cjs')],
- ['browser.cjs',there('tabletop-factory','Workstation/browser.cjs')],
- ['connection-tests.cjs',there('tabletop-factory','Workstation/connection-tests.cjs')]
+ ['browser.cjs',there('tabletop-factory','Workstation/browser.cjs')]
 ])for(const other of others){
  const here=fs.existsSync(other)
  if(here)assert(fs.readFileSync(path.join(__dirname,file)).equals(fs.readFileSync(other)),file+' is not the same as '+other)

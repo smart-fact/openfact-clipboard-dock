@@ -78,6 +78,7 @@ class Asker:
 
     def __init__(self, station):
         self.station, self.asking = station, set()
+        self.held = {}  # by bay: the last hold that was heard of about its code
 
     def ask(self, code, bay=None):
         def work():
@@ -89,14 +90,40 @@ class Asker:
         self.asking.add(key)
         threading.Thread(target=work, daemon=True).start()
 
+    def clear(self, bay=None):
+        self.held.pop(bay, None)
+        self.station.clear(bay)
+
+    def _hold(self, value, bay, view):
+        """The last hold on this code. Only another confirmed answer ends it, so a station that can no longer ask
+        still shows a hold as a hold."""
+        held = self.held.get(bay)
+        if view and view.answer == 'held':
+            held = {'value': value, 'name': view.job['label'] if view.job else value, 'words': view.words, 'as_of': view.as_of}
+        elif (held and held['value'] != value) or (view and view.confirmed):
+            held = None
+        self.held[bay] = held
+        return held
+
     def shown(self, value, bay=None):
         """What a screen shows about this code at this bay: one status word, and the words beside it.
-        Read it again for each drawing, because an answer runs out."""
+        Read it again for each drawing, because an answer runs out. HOLD without confirmed is a hold that could not be
+        confirmed since: a screen says NOT CONFIRMED beside it."""
+        from client import ms
+
+        def at(as_of):
+            return time.strftime('%H:%M', time.localtime(ms(as_of) / 1000))
         view, revoked = self.station.answer(bay), self.station.state()['state'] == 'revoked'
+        if view is not None and view.code['value'] != value:
+            view = None
+        held = self._hold(value, bay, view)
         made = {'status': 'NOT CONFIRMED', 'name': value, 'words': '', 'answer': None, 'confirmed': False, 'job': None}
+        if held and not (view and view.confirmed):
+            return {**made, 'status': 'HOLD', 'name': held['name'], 'answer': view and view.answer, 'job': view and view.job and view.job['label'],
+                    'words': ('The server revoked this station. ' if revoked else '') + re.sub(r'(?<![.!?…])$', '.', held['words']) + f' Last answer at {at(held["as_of"])}.'}
         if revoked:
             return {**made, 'words': 'The server revoked this station.'}
-        if view is None or view.code['value'] != value or view.answer is None:
+        if view is None or view.answer is None:
             if any(key[:2] == (bay, value) for key in list(self.asking)):
                 return {**made, 'status': 'ASKING', 'words': 'Asking the server.'}
             return {**made, 'words': 'No answer from the server.'}
@@ -105,8 +132,7 @@ class Asker:
             return {**made, 'status': ANSWERS[view.answer], 'words': view.words}
         if view.answer == 'not_confirmed':
             return {**made, 'words': view.words}
-        from client import ms
-        return {**made, 'words': f'Last answer at {time.strftime("%H:%M", time.localtime(ms(view.as_of) / 1000))}: {ANSWERS[view.answer].lower()}. {view.words}'}
+        return {**made, 'words': f'Last answer at {at(view.as_of)}: {ANSWERS[view.answer].lower()}. {view.words}'}
 
 
 def cut(text, room, width=len):

@@ -157,7 +157,8 @@ class ConnectedDock(unittest.TestCase):
         self.server.answers['01020306'] = ('ready', 'Cut the frame rails')
         self.until(lambda: dock.statuses()[1] == 'READY', 'the hold does not go')
         self.server.down = True
-        self.until(lambda: dock.statuses()[:2] == ['NOT CONFIRMED'] * 2, 'answers that ran out still look confirmed')
+        self.until(lambda: dock.statuses()[:2] == ['HOLD', 'NOT CONFIRMED'] and not dock.views[-1]['bays'][0]['confirmed'], 'answers that ran out still look confirmed')
+        self.assertRegex(dock.views[-1]['bays'][0]['words'], r'^Inspection hold\. Last answer at \d\d:\d\d\.$')  # still a hold
         self.assertRegex(dock.views[-1]['bays'][1]['words'], r'^Last answer at \d\d:\d\d: ready\. ')
         self.until(lambda: dock.views[-1]['connection'].startswith('NO ANSWER'), 'the lost connection is not shown')
         dock.rack[3] = '01020307'
@@ -228,16 +229,18 @@ class ConnectedDock(unittest.TestCase):
         self.until(lambda: dock.views[-1]['connection'] == 'REVOKED' and dock.statuses()[0] == 'NOT CONFIRMED', 'the revocation is not shown')
 
     def test_long_words_never_reach_the_status(self):
-        def drawn(bays, name, words):
+        def drawn(bays, confirmed, name, words):
             return connected.render({'name': 'CUT-01', 'connection': 'CONNECTED', 'state': 'active', 'fingerprint': '', 'bays': [
-                {'bay': b + 1, 'status': ('HOLD', 'NOT CONFIRMED', 'READY')[b % 3], 'name': name, 'words': words} for b in range(bays)]}, font)
-        for bays in (3, 5):
+                {'bay': b + 1, 'status': ('HOLD', 'NOT CONFIRMED', 'READY')[b % 3], 'confirmed': confirmed, 'name': name, 'words': words} for b in range(bays)]}, font)
+        for bays, confirmed in ((3, True), (3, False), (5, True), (5, False)):
             for i, status in enumerate(('HOLD', 'NOT CONFIRMED', 'READY')):
                 size = (28 if bays == 5 else 34) if i == 1 else 38 if bays == 5 else 46
                 h, left = 375 // bays, 770 - int(font(size).getlength(status)) - 10
+                if i == 0 and not confirmed:  # NOT CONFIRMED stands beside it
+                    left -= int(font(16 if bays == 5 else 20).getlength('NOT CONFIRMED')) + 28
                 box = (left, 70 + i * h, 800, 70 + i * h + h)
-                short, long = (drawn(bays, *words).crop(box).convert('L') for words in (('Job', 'x'), ('W' * 200, 'Cut the frame rails and check. ' * 7)))
-                self.assertIsNone(ImageChops.difference(short, long).getbbox(), (bays, status))
+                short, long = (drawn(bays, confirmed, *words).crop(box).convert('L') for words in (('Job', 'x'), ('W' * 200, 'Cut the frame rails and check. ' * 7)))
+                self.assertIsNone(ImageChops.difference(short, long).getbbox(), (bays, confirmed, status))
 
     def test_cut(self):
         self.assertEqual([cut('Cut the frame rails', n) for n in (40, 16, 14, 0)], ['Cut the frame rails', 'Cut the frame…', 'Cut the frame…', ''])
