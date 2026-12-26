@@ -76,7 +76,7 @@ export function connected({redraw,idle}){
   const tag=text&&tag_of(text)
   if(text&&!tag)throw Error('A tag has 8, 14 or 20 digits from 0 to 9 and A to F.')
   if(tag)boards[bay]=tag;else delete boards[bay]
-  save();build();draw()
+  save();build();see();draw() // asked about before it is drawn, or it would say that nobody answers
  }
  function reader(bay,name){
   if(!(name in READERS))throw Error('There is no reader condition '+name)
@@ -103,11 +103,8 @@ export function connected({redraw,idle}){
   })
   const now=JSON.stringify([rows,boards]);if(now!==drawn){drawn=now;redraw()}
  }
- setInterval(()=>{
-  if(!link.on||!link.station)return
-  if(link.station.state().state==='active')rules.see(readings(),seconds())
-  draw()
- },250)
+ const see=()=>{if(link.station.state().state==='active')rules.see(readings(),seconds())}
+ setInterval(()=>{if(link.on&&link.station){see();draw()}},250)
 
  const look=bay=>{
   const s=link.station?.state()

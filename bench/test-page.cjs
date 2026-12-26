@@ -47,7 +47,7 @@ test('a connected dock shows what the server says of each bay, and records each 
  s.held=A
  assert.equal((await go('put',1,'01 02 03')).error,'A tag has 8, 14 or 20 digits from 0 to 9 and A to F.')
  await tab.run(`(e=>{e.value='01:02:03:05';e.dispatchEvent(new Event('change'))})(document.querySelector('[aria-label="Tag in bay 1"]'))`)
- await go('put',2,B)
+ assert.deepEqual((await go('put',2,B)).bays[1].status,'ASKING') // from the moment it is in: nobody has failed to answer yet
  await shows('HOLD,READY,NO TAG')
  await until(()=>s.events.size===2,'the two boards were not recorded');await wait(3000)
  assert.deepEqual(kinds(),[['job.presented',1,A],['job.presented',2,B]])
