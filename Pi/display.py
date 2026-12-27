@@ -73,6 +73,8 @@ def paint(rows,panel):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--bays',type=int,choices=(3,5),default=3)
+    ap.add_argument('--isolated-lan', action='store_true',
+                    help='Listen on all interfaces for unsigned D1 demo data on an isolated test LAN')
     group = ap.add_mutually_exclusive_group()
     group.add_argument('--demo',action='store_true')
     group.add_argument('--panel',action='store_true')
@@ -88,7 +90,7 @@ def main():
         from waveshare_epd import epd7in5_V2
         panel = Panel(epd7in5_V2.EPD())
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock, ThreadPoolExecutor(1) as pool:
-        sock.bind(('',47832))
+        sock.bind(('' if args.isolated_lan else '127.0.0.1',47832))
         sock.settimeout(.2)
         previous = future = None
         due = 0

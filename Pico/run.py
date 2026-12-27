@@ -76,6 +76,30 @@ d.net.reply=('2',('14282','HOLD'))
 d.poll(23)
 assert d.rows[0][1]=='HOLD'
 print('PASS network timeout, stale reply ignored and current reply applied')
+d.net.reply=None
+d.poll(33)
+assert d.pending[0] and d.rows[0][1]=='HOLD'
+d.poll(36)
+assert not d.pending[0] and d.rows[0][1]=='HOLD'
+d.poll(46)
+d.net.reply=(d.net.token,('14282','READY'))
+d.poll(47)
+assert d.rows[0][1]=='READY'
+d.poll(57)
+assert d.pending[0] and d.rows[0][1]=='READY'
+d.net.reply=(d.net.token,('14282','READY'))
+d.poll(60)
+assert d.rows[0][1]=='OFFLINE'
+d.poll(70)
+d.net.reply=(d.net.token,('14282','READY'))
+d.poll(71)
+d.poll(85)
+assert d.rows[0][1]=='OFFLINE'
+d.tags[0]='EMPTY'
+d.reconcile(86)
+d.poll(105)
+assert d.rows[0][1]=='EMPTY' and not d.pending[0]
+print('PASS held while offline, periodic lookup, late ready refused, expiry and removal')
 p=panel.Panel()
 for frame in (base,focus,base,focus,base,focus):
     p.show(frame,lambda:None)

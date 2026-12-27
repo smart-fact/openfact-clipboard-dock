@@ -38,7 +38,7 @@ Pin numbers assume the Pico pinout. Verify the input connector against the U218 
 
 Use synthetic or disposable test IDs on a private isolated network only. Both UDP protocols are unauthenticated and reveal tag identifiers. Copy your sample mappings to both ends.
 
-* For real lookups, run `python3 server.py 192.168.1.20` on a desktop, substituting its LAN IPv4. Enable the Wi-Fi entries and DOCK_SERVER in settings.toml using the same address and reboot. This companion demo listens on UDP 47833. A three-second timeout shows OFFLINE. Remove and reinsert to repeat. No local READY fallback is used when the server is configured.
+* For real lookups, run `python3 server.py 192.168.1.20` on a desktop, substituting its LAN IPv4. Enable the Wi-Fi entries and DOCK_SERVER in settings.toml using the same address and reboot. This companion demo listens on UDP 47833. The dock asks again ten seconds after a reply. A three-second timeout withdraws READY and shows OFFLINE. A known HOLD stays red for the same uninterrupted reading until a new response. E-paper can lag or retain an old picture without power. These sample responses are never authority to start work. No local READY fallback is used when the server is configured.
 * Independently enable D1_RECEIVER and Wi-Fi to send existing OpenFACT D1 reports every half second to a Pi host on UDP 47832. The existing host applies its own dock.h rules. D1 is unidirectional and does not answer the new demo lookup protocol.
 * Keep credentials off Git and do not distribute your configured settings file.
 

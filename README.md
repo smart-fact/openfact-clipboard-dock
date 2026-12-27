@@ -46,7 +46,7 @@ Stand the clipboards upright like books, with the narrow edges facing the operat
 
 ## Reader setup
 
-Use a private 2.4 GHz test LAN that allows client broadcasts. Copy network.example.h to Nano/dock_wifi.h and Paper/src/dock_wifi.h and set local Wi-Fi details. Without these files the firmware builds for serial or offline use. Keep credentials and flashed binaries private. Back up any existing projects and firmware before replacing them.
+The Pi listens on loopback by default. For standalone broadcast tests only, add `--isolated-lan` to the Pi command. See [receiver security](Pi/SECURITY.md). Use a private 2.4 GHz test LAN that allows client broadcasts. Copy network.example.h to Nano/dock_wifi.h and Paper/src/dock_wifi.h and set local Wi-Fi details. Without these files the firmware builds for serial or offline use. Keep credentials and flashed binaries private. Back up any existing projects and firmware before replacing them.
 
 Build Nano/Nano.ino for ESP32C6 Dev Module with USB CDC on boot enabled, Espressif Arduino core 3.2.1. Set bay to a unique number from 1 to 3 or 5 before uploading each board. Label the physical node with that number. The build used M5Unit-RFID 0.2.1, M5Unit-NFC 0.2.0, M5UnitUnified 0.6.5, M5Utility 0.3.2 and M5HAL 0.1.4. With those libraries installed, compile from this directory using:
 

@@ -59,7 +59,7 @@ def main():
         service()
         t=time.monotonic()
         key=(tuple(dock.rows),dock.focus)
-        if panel and t>=refresh and None not in dock.keys and not any(dock.pending):
+        if panel and t>=refresh and None not in dock.keys and not any(r[1]=='LOOKUP' for r in dock.rows):
             try:
                 if key!=last:
                     panel.show(render(*key),service)
