@@ -1,3 +1,5 @@
+# Chain on GP8/GP9. Set "wukong" ONLY after moving to GP0/GP1.
+OPENFACT_CARRIER = "breadboard"
 # Offline by default. Enable only on an isolated test network.
 # CIRCUITPY_WIFI_SSID = "..."
 # CIRCUITPY_WIFI_PASSWORD = "..."

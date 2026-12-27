@@ -1,4 +1,7 @@
 # OpenFACT | Clipboard dock
+
+[Build OpenFACT Core](https://openfact.co.uk/core/) and run diagnostics first. The [combined download](https://openfact.co.uk/assets/downloads/openfact-core-pico.zip) includes the dock in lib/clipboard.py. Select the clipboard-dock profile and power cycle after wiring the three readers. The standalone Pico directory below starts the dock directly.
+
 **Single Pico 2 W build** · [Wiring, CircuitPython firmware and tests](Pico/) · [Try the shared display](https://openfact.co.uk/displays/). Three RFID2 readers share a PaHub. One Chain RGB and a landscape 2.9-inch panel show the results. Software tested with simulated peripherals. The combined hardware awaits bench testing.
 
 [Mechanical fit samples](cad/fit-samples/) include two RFID2 carriers and earlier Inky pHAT frames. The Inky frames do not fit the Waveshare module.

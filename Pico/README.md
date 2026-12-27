@@ -2,9 +2,15 @@
 
 USB-powered CircuitPython bench build for the Pico 2 W, three RFID2 readers, PaHub v2.1, Chain RGB and a landscape monochrome Waveshare. Uses local sample jobs by default. This build reads public tag IDs only. It does not write tags, change job records or connect to SmartFACT Floor. Never use the sample statuses to authorise production work.
 
+## Core profile or standalone
+
+Use the [Core package](https://openfact.co.uk/core/) for diagnostics and profile selection. Set OPENFACT_PROFILE to "clipboard-dock" after testing the display. This directory also works independently with its own code.py. Both use lib/clipboard.py. Do not overlay both packages.
+
+The table below assumes OPENFACT_CARRIER = "breadboard". For the optional WuKong trial, move Chain J1 RX to GP0 (1) and TX to GP1 (2), then set OPENFACT_CARRIER = "wukong". Its onboard buzzer occupies GP9. [Verify the carrier power path first](https://github.com/smart-fact/openfact-core/tree/main/hardware).
+
 ## Shared display
 
-This standalone build includes the drivers from [OpenFACT Core at cc00a19](https://github.com/smart-fact/openfact-core/tree/cc00a194f08f101e8e57ab280d2adb2211d0ba72/display). Edit the shared drivers in Core first. Use its check-copy.py to compare both copies. The renderer and job handling live here. [Try the visual simulation](https://openfact.co.uk/displays/).
+This standalone build includes the drivers from [OpenFACT Core at 7832c08](https://github.com/smart-fact/openfact-core/tree/7832c0874068c5a31a3f419480da486982988364/display). Edit the shared drivers in Core first. Use its check-copy.py to compare both copies. The renderer and job handling live here. [Try the visual simulation](https://openfact.co.uk/displays/).
 
 ## Fit and wire with USB disconnected
 
