@@ -82,7 +82,8 @@ class Dock:
         self.folder, self.lines, self.rack = folder, [], {}
         self.process = subprocess.Popen([sys.executable, HERE / 'display.py', '--bays', '3', '--server', server, '--store', folder / 'store', *more],
                                         cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        threading.Thread(target=lambda: self.lines.extend(map(json.loads, self.process.stdout)), daemon=True).start()
+        self.output = threading.Thread(target=lambda: self.lines.extend(map(json.loads, self.process.stdout)), daemon=True)
+        self.output.start()
         threading.Thread(target=self.readers, daemon=True).start()
 
     def readers(self):
@@ -106,10 +107,18 @@ class Dock:
     def end(self, how=signal.SIGTERM):
         self.process.send_signal(how)
         self.process.wait(20)
+        self.output.join(timeout=2)
+        self.process.stdout.close()
         self.process.stderr.close()
 
 
 class ConnectedDock(unittest.TestCase):
+    def test_no_lan_input_for_connected_stations(self):
+        result = subprocess.run([sys.executable, HERE / 'display.py', '--server', self.server.url, '--isolated-lan'],
+                                cwd=self.folder, timeout=5, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('local reader input only', result.stderr)
+
     def setUp(self):
         self.folder, self.server = Path(tempfile.mkdtemp(prefix='of-dock-')), Server()
         self.server.answers = {'01020305': ('held', 'Inspection hold'), '01020306': ('ready', 'Cut the frame rails'), '01020307': ('elsewhere', 'Next at ASM-02')}
@@ -220,6 +229,7 @@ class ConnectedDock(unittest.TestCase):
         dock = self.dock()
         dock.process.wait(20)
         self.assertIn('add --code', dock.process.stderr.read())
+        dock.end()
 
     def test_a_revoked_dock_says_so(self):
         dock = self.joined()

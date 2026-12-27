@@ -133,7 +133,8 @@ def main(args, core, snapshot, font, panel):
         signal.signal(signal.SIGTERM, lambda *_: stop.set())
     station.start()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, ThreadPoolExecutor(1) as pool:
-        sock.bind(('', 47832))
+        # A station signature authenticates this process, not a remote D1 reader.
+        sock.bind(('127.0.0.1', 47832))
         sock.settimeout(.2)
         said = drawn = future = None
         due = 0

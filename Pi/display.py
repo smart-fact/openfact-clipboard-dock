@@ -77,11 +77,15 @@ def paint(rows,panel):
 def main(given=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--bays',type=int,choices=(3,5),default=3)
+    ap.add_argument('--isolated-lan', action='store_true',
+                    help='Listen on all interfaces for unsigned D1 demo data on an isolated test LAN')
     group = ap.add_mutually_exclusive_group()
     group.add_argument('--demo',action='store_true')
     group.add_argument('--panel',action='store_true')
     connect.options(ap,'clipboard-dock')
     args = ap.parse_args(given)
+    if args.server and args.isolated_lan:
+        ap.error('Connected stations accept local reader input only. Run the isolated LAN demo without --server.')
     if args.demo and args.server:
         ap.error('--demo has no server')
     core.start(args.bays)
@@ -98,7 +102,7 @@ def main(given=None):
         import connected
         return connected.main(args,core,snapshot,font,panel)
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock, ThreadPoolExecutor(1) as pool:
-        sock.bind(('',47832))
+        sock.bind(('' if args.isolated_lan else '127.0.0.1',47832))
         sock.settimeout(.2)
         previous = future = None
         due = 0

@@ -39,7 +39,7 @@ Stand the clipboards upright like books, with the narrow edges facing the operat
 
 ## Reader setup
 
-Use a private 2.4 GHz test LAN that allows client broadcasts. Copy network.example.h to Nano/dock_wifi.h and Paper/src/dock_wifi.h and set local Wi-Fi details. Without these files the firmware builds for serial or offline use. Keep credentials and flashed binaries private. Back up any existing projects and firmware before replacing them.
+For standalone Pi broadcast reception explicitly add `--isolated-lan` to the Pi command. Use a private 2.4 GHz test LAN that allows client broadcasts. Copy network.example.h to Nano/dock_wifi.h and Paper/src/dock_wifi.h and set local Wi-Fi details. Without these files the firmware builds for serial or offline use. Keep credentials and flashed binaries private. Back up any existing projects and firmware before replacing them.
 
 Build Nano/Nano.ino for ESP32C6 Dev Module with USB CDC on boot enabled, Espressif Arduino core 3.2.1. Set bay to a unique number from 1 to 3 or 5 before uploading each board. Label the physical node with that number. The build used M5Unit-RFID 0.2.1, M5Unit-NFC 0.2.0, M5UnitUnified 0.6.5, M5Utility 0.3.2 and M5HAL 0.1.4. With those libraries installed, compile from this directory using:
 
@@ -104,7 +104,7 @@ What the dock records:
 
 ### Drive it from a test
 
-**The program** takes D1 messages on UDP port 47832, as from the readers: `D1 2 01020306`, `D1 2 NONE`, `D1 2 FAULT`. Send each bay every half second. It prints a line of JSON for each change of what it shows, and one with `recorded` for each event. `dock.png` in the folder it was started in is the picture on the display. To pull the network, stop what answers at the server's address, or put a relay of your own between them.
+**The connected program** accepts D1 only from the local computer on UDP port 47832. It refuses the standalone broadcast option. See [receiver security](Pi/SECURITY.md). Example readings include `D1 2 01020306`, `D1 2 NONE`, `D1 2 FAULT`. Send each bay every half second. It prints a line of JSON for each change of what it shows, and one with `recorded` for each event. `dock.png` in the folder it was started in is the picture on the display. To pull the network, stop what answers at the server's address, or put a relay of your own between them.
 
 **The page** has an object `openfact`. Each call returns a promise.
 
