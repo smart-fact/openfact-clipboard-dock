@@ -1,0 +1,41 @@
+(name='circuitpython', version=(11, 0, 1, ''), _machine='darwin [Clang 21.0.0] version', _mpy=774, _build='standard', _thread='unsafe')
+Chain RGB acknowledged and frame verified
+PASS UART fragmentation, unsolicited FC, enumeration, readback, heartbeat and bad checksum timeout
+Bay 1 EMPTY
+Bay 2 EMPTY
+Bay 3 EMPTY
+Bay 1 01020304
+Bay 2 01020305
+Bay 3 04020304050607
+Bay 1 ('14282', 'READY')
+Bay 2 ('14283', 'HOLD')
+Bay 3 ('-----', 'UNPAIRED')
+PASS three lanes, 4/7 byte UID, READY/HOLD/UNPAIRED, focus, return, D1
+Bay 2 CHECK
+Bay 3 EMPTY
+Bay 1 CHECK
+Bay 1 01020304
+Bay 2 FAULT
+Bay 1 EMPTY
+Bay 2 EMPTY
+PASS duplicate, missing reader, recovery and removal
+Bay 1 EMPTY
+Bay 2 EMPTY
+Bay 3 EMPTY
+Bay 1 01020304
+Bay 1 ('-----', 'OFFLINE')
+Bay 1 ('14282', 'HOLD')
+PASS network timeout, stale reply ignored and current reply applied
+PASS e-paper full, four partial, maintenance full, sleep and missing BUSY
+OpenFACT bench dock local sample jobs
+Chain RGB acknowledged and frame verified
+Bay 1 EMPTY
+Bay 2 EMPTY
+Bay 3 EMPTY
+Bay 1 01020304
+Bay 1 ('14282', 'READY')
+Bay 1 EMPTY
+PASS code.py boot, insertion, job detail, overview, removal, sleep
+PASS all 34 command/data groups match Waveshare V2 init + base + partial + sleep. Timing and wiring untested.
+PASS eight UART packet encodings match M5Chain C++ byte for byte
+PASS real loopback UDP sample server + D1 receiver packets

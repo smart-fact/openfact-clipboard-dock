@@ -1,4 +1,8 @@
 # OpenFACT | Clipboard dock
+**Single Pico 2 W build** · [Wiring, CircuitPython firmware and tests](Pico/) · [Try the shared display](https://openfact.co.uk/displays/). Three RFID2 readers share a PaHub. One Chain RGB and a landscape 2.9-inch panel show the results. Software tested with simulated peripherals. The combined hardware awaits bench testing.
+
+[Mechanical fit samples](cad/fit-samples/) include two RFID2 carriers and earlier Inky pHAT frames. The Inky frames do not fit the Waveshare module.
+
 New to the hardware? Start with [one clipboard on an original M5Paper](M5Paper/README.md) for a local test without Wi-Fi. The rest of this guide covers the distributed rack. See the [illustrated guide](https://openfact.co.uk/clipboard-dock/) for the proposed enclosure.
 
 
