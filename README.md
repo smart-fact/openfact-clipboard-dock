@@ -150,6 +150,6 @@ Use the three.png and five.png examples as visual references. With three nodes a
 
 Host tests cover both sizes, malformed data, timeout and clock wrap, moving a held job, duplicate tags, faults, unknown tags and mock panel refresh calls. The firmware was compiled and the Pi receiver tested on macOS with simulated UDP. Physical reading, power, RF spacing, Wi-Fi delivery, display orientation and refresh remain unverified.
 
-## Release status
+## Licence
 
-Local development material. No open licence has been assigned yet. [OpenFACT project guide](https://openfact.co.uk/)
+Software is under the Apache License 2.0 and hardware designs under CERN-OHL-P-2.0. [LICENSING.md](LICENSING.md) says which covers what, and whose the other parts are. This is experimental work and comes without a warranty. [OpenFACT project guide](https://openfact.co.uk/)
