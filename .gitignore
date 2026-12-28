@@ -15,3 +15,10 @@ backups/
 /cad/work/
 /bench/dist/
 node_modules/
+
+# Local station identity and queue (store outside the checkout)
+.openfact/
+key.pem
+key.json
+station.db*
+**/events/[0-9]*.json

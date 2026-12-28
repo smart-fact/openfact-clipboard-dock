@@ -2,10 +2,13 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {connected,cut} from './connected.js'
 const $=id=>document.getElementById(id)
 const jobs=['14283','14284','14285','14286','14282'],tags=['01020305','01020306','01020307','01020308','01020304']
 let slots,readers,last,since,values,states,display=()=>{},load=()=>{},duplicate=false
 const size=()=>Number($('size').value)
+// A server is something a person chooses. Then connected.js reads the bays and decides what is shown.
+const server=connected({redraw:()=>display(),idle(){reset()}})
 function reset(){
  slots=jobs.slice(0,size()).map((_,i)=>i)
  readers=slots.map(()=>'Normal');last=[];since=[];duplicate=false
@@ -71,15 +74,15 @@ $('copy').onclick=()=>{
  duplicate=!duplicate;build();refresh()
 }
 $('reset').onclick=reset
-$('size').onchange=reset
-setInterval(()=>{if(readers.includes('Silent'))refresh()},250)
+$('size').onchange=()=>{if(server.on){server.resize();load()}else reset()}
+setInterval(()=>{if(!server.on&&readers.includes('Silent'))refresh()},250)
 $('save').onclick=()=>{
  refresh()
  const csv=['bay,board,reader,last_tag_or_state,display',...states.map((s,i)=>[i+1,jobs[slots[i]]||'',readers[i],values[i],s].join(','))].join('\r\n')
  const a=document.createElement('a');a.download='dock-simulation.csv'
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-reset()
+if(server.on)server.start();else reset()
 async function start(){
  const viewer=document.querySelector('main'),renderer=new T.WebGLRenderer({alpha:true,antialias:true})
  viewer.append(renderer.domElement);renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -89,6 +92,7 @@ async function start(){
  scene.environmentIntensity=.65
  const light=new T.DirectionalLight(0xffffff,1.75);light.position.set(1,3,2);scene.add(light,new T.HemisphereLight(0xffffff,0xaabbbb,.7))
  let n,model,groups,screen,revision=0
+ const sheets=[]
  const draw=()=>renderer.render(scene,camera)
  function resize(){
   const a=viewer.clientWidth/viewer.clientHeight,h=Math.max(n===5?.76:.62,(n===5?.55:.43)/a)/2
@@ -106,6 +110,8 @@ async function start(){
  screen=new T.Mesh(new T.PlaneGeometry(.139,.04774),new T.MeshBasicMaterial({map:tex}));scene.add(screen)
  display=()=>{
   if(!model||size()!==n)return
+  sheets.forEach(o=>o.visible=!server.on) // the sheets on the model are the sample jobs'
+  if(server.on)return served(server.scene())
   groups.forEach((group,j)=>{
    const i=slots.indexOf(j);group.visible=i>=0;group.position.set(0,(i-j)*.051,(j-i)*.065)
   })
@@ -114,6 +120,41 @@ async function start(){
    const warn=!s.startsWith('JOB')&&s!=='NO TAG'
    ctx.fillStyle=warn?'#17222b':'#f5f4ed';ctx.fillRect(0,i*h,900,h)
    ctx.fillStyle=warn?'white':'#17222b';ctx.font='bold '+Math.round(h*.68)+'px monospace';ctx.fillText('0'+(i+1)+'   '+s,26,(i+.74)*h)
+  })
+  tex.needsUpdate=true;draw()
+ }
+ /* The display while a server decides, as Pi/connected.py draws it: under the name stand the words, why a job is held for
+    one. Both are cut to the room beside the status. */
+ function served({boards,waiting,rows}){
+  groups.forEach((group,j)=>{group.visible=Boolean(boards[j+1]);group.position.set(0,0,0)})
+  const h=310/n,width=t=>ctx.measureText(t).width
+  ctx.fillStyle='#f5f4ed';ctx.fillRect(0,0,900,310)
+  ctx.font='bold 50px Arial';ctx.fillStyle='#17222b'
+  if(waiting){ctx.fillText('Waiting for approval',26,130);ctx.fillText(waiting,26,215)}
+  rows.forEach((r,i)=>{
+   const dark=r.tone==='held'||r.tone==='warn',y=i*h
+   ctx.fillStyle=dark?'#17222b':'#f5f4ed';ctx.fillRect(0,y,900,h)
+   if(r.tone==='unsure'){ // hatched, where HOLD is dark
+    ctx.save();ctx.beginPath();ctx.rect(0,y,900,h);ctx.clip();ctx.strokeStyle='#17222b';ctx.lineWidth=4;ctx.beginPath()
+    for(let x=-h;x<900;x+=22){ctx.moveTo(x,y+h);ctx.lineTo(x+h,y)}
+    ctx.stroke();ctx.restore()
+   }
+   ctx.font='bold '+Math.round(h*(r.tone==='unsure'?.41:.55))+'px Arial'
+   const status=width(r.status),beside=r.tone==='held'&&r.unsure?h*2.4:0,room=874-status-beside-40-110
+   const put=(text,x,line,top,tall)=>{
+    if(r.tone==='unsure'&&text){ctx.fillStyle='#f5f4ed';ctx.fillRect(x-10,y+h*top,width(text)+20,h*tall)}
+    ctx.fillStyle=dark?'white':'#17222b';ctx.fillText(text,x,y+h*line)
+   }
+   put('0'+r.bay,26,.68,.18,.64)
+   const large=ctx.font,two=r.name&&r.words
+   if(two)ctx.font='bold '+Math.round(h*.4)+'px Arial'
+   put(cut(r.name,room,width),110,...two?[.48,.1,.46]:[.68,.18,.64])
+   ctx.font=large;put(r.status,874-status,.68,.18,.64)
+   if(two){ctx.font=Math.round(h*.25)+'px Arial';put(cut(r.words,room,width),110,.84,.56,.36)}
+   if(beside){ // a hold that could not be confirmed since
+    ctx.fillStyle='#f5f4ed';ctx.fillRect(874-status-beside,y+h*.25,beside-h*.25,h*.5)
+    ctx.font='bold '+Math.round(h*.27)+'px Arial';ctx.fillStyle='#17222b';ctx.fillText('NOT CONFIRMED',874-status-beside+h*.12,y+h*.62,beside-h*.49)
+   }
   })
   tex.needsUpdate=true;draw()
  }
@@ -131,6 +172,7 @@ async function start(){
     for(const o of [...g.children]){
      const m=o.name.match(/^Card(\d)_/)
      if(m)list[+m[1]].add(o)
+     if(/^Card\d_(Text|Rule|Lead)/.test(o.name))sheets.push(o)
      if(o.name.startsWith('Readout_'))o.visible=false
     }
     g.add(...list);cache[count]={g,list}
